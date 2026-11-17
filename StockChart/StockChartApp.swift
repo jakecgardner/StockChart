@@ -6,27 +6,27 @@
 //
 
 import SwiftUI
-import SwiftData
 
 @main
 struct StockChartApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
+    func setupKeychain() async {
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            let keychain = KeychainService()
+            async let restURL = keychain.save(key: "finnhub_baseURL", value: "https://finnhub.io/api/v1")
+            async let socketURL = keychain.save(key: "finnhub_websocketURL", value: "wss://ws.finnhub.io")
+            async let apiKey = keychain.save(key: "finnhub_apiKey", value: "")
+            let (_, _, _) = try await (restURL, socketURL, apiKey)
         } catch {
-            fatalError("Could not create ModelContainer: \(error)")
+            print(error.localizedDescription)
         }
-    }()
+    }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            WatchListView()
+                .task {
+                    await setupKeychain()
+                }
         }
-        .modelContainer(sharedModelContainer)
     }
 }
