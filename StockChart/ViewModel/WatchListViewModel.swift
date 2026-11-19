@@ -21,9 +21,15 @@ final class WatchListViewModel {
         switch (result) {
         case .success(let items):
             hasError = false
-            watchlist = items
+            watchlist = items.map { WatchListItem(symbol: $0.symbol, companyName: $0.companyName) }
         case .failure:
             hasError = true
+        }
+    }
+    
+    func removeWatchListItems(atOffsets: IndexSet) {
+        for index in atOffsets {
+            _ = repository.removeFromWatchList(watchlist[index])
         }
     }
 }

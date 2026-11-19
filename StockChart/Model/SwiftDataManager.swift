@@ -13,7 +13,7 @@ final class SwiftDataManager {
     
     init() {
         let schema = Schema([
-            WatchListItem.self,
+            WatchListItemModel.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

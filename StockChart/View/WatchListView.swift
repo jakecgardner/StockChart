@@ -27,12 +27,6 @@ struct WatchListItemView: View {
                 Text(item.lastPrice, format: .currency(code: "US"))
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
-                HStack {
-                    Text(item.changeAmount, format: .currency(code: "US"))
-                        .foregroundStyle(.secondary)
-                    Text(item.changePercent, format: .percent)
-                        .foregroundStyle(.secondary)
-                }
             }
         }
     }
@@ -40,19 +34,41 @@ struct WatchListItemView: View {
 
 struct WatchListView: View {
     @State private var viewModel = WatchListViewModel()
+    @State private var showSearchView: Bool = false
 
+    private func deleteItems(at offsets: IndexSet) {
+        viewModel.removeWatchListItems(atOffsets: offsets)
+    }
+    
     var body: some View {
         NavigationStack {
-            if viewModel.hasError {
-                Text("Something went wrong.")
-            } else {
-                List {
-                    ForEach(viewModel.watchlist, id: \.symbol) { item in
-                        WatchListItemView(item: item)
+            ZStack {
+                if viewModel.hasError {
+                    Text("Something went wrong.")
+                } else {
+                    List {
+                        ForEach(viewModel.watchlist, id: \.symbol) { item in
+                            WatchListItemView(item: item)
+                        }
+                        .onDelete(perform: deleteItems)
+                    }
+                    .scrollContentBackground(.hidden)
+                    .listStyle(.plain)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: {
+                        showSearchView.toggle()
+                    }, label: {
+                        Label("Search symbol", systemImage: "magnifyingglass")
+                    })
+                    .sheet(isPresented: $showSearchView) {
+                        SearchView(onDismiss: {
+                            viewModel.fetchWatchlist()
+                        })
                     }
                 }
-                .scrollContentBackground(.hidden)
-                .listStyle(.plain)
             }
         }
         .onAppear {

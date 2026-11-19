@@ -6,44 +6,61 @@
 //
 
 import SwiftData
+import Foundation
 
 enum RepositoryError: Error {
     case Fetch
 }
 
+protocol Watchable {
+    var symbol: String { get }
+    var companyName: String { get }
+}
+
 final class WatchListRepository {
-    init() {
-        insertDummy()
-    }
-
-    func insertDummy() {
-        let context = ModelContext(SwiftDataManager.shared.container)
-        try? context.delete(model: WatchListItem.self)
-        
-        let models = [
-            WatchListItem(symbol: "AAPL", companyName: "Apple Inc."),
-            WatchListItem(symbol: "META", companyName: "Meta Platforms, Inc."),
-            WatchListItem(symbol: "AMD", companyName: "Advanced Micro Devices Inc"),
-            WatchListItem(symbol: "SNDK", companyName: "Sandisk Corporation"),
-            WatchListItem(symbol: "TSM", companyName: "Taiwan Semiconductor Manufacturing Co., Ltd.")
-        ]
-        
-        for model in models {
-            context.insert(model)
-        }
-        
-        try? context.save()
-    }
-
-    func fetch() -> Result<[WatchListItem], RepositoryError> {
+    func fetch() -> Result<[WatchListItemModel], RepositoryError> {
         do {
             let context = ModelContext(SwiftDataManager.shared.container)
-            let fetchDescriptor = FetchDescriptor<WatchListItem>()
+            let fetchDescriptor = FetchDescriptor<WatchListItemModel>()
             let results = try context.fetch(fetchDescriptor)
             return .success(results)
         } catch {
             print("Failed to fetch watchlist")
             return .failure(RepositoryError.Fetch)
         }
+    }
+    
+    func addToWatchList(_ model: Watchable) -> Bool {
+        do {
+            let context = ModelContext(SwiftDataManager.shared.container)
+            let symbolId = model.symbol
+            let fetchDescriptor = FetchDescriptor<WatchListItemModel>(
+                predicate: #Predicate { $0.symbol == symbolId }
+            )
+            let results = try context.fetch(fetchDescriptor)
+            if results.isEmpty {
+                let newItem = WatchListItemModel(symbol: model.symbol, companyName: model.companyName)
+                context.insert(newItem)
+                try context.save()
+            }
+            return true
+        } catch {
+            print("Failed to save watchlist item")
+            return false
+        }
+    }
+    
+    func removeFromWatchList(_ model: Watchable) -> Bool {
+        let context = ModelContext(SwiftDataManager.shared.container)
+        let symbolId = model.symbol
+        let fetchDescriptor = FetchDescriptor<WatchListItemModel>(
+            predicate: #Predicate { $0.symbol == symbolId }
+        )
+        if let results = try? context.fetch(fetchDescriptor), let toRemove = results.first {
+            context.delete(toRemove)
+            try? context.save()
+            return true
+        }
+        return false
     }
 }
