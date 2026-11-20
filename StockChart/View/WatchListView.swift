@@ -48,9 +48,14 @@ struct WatchListView: View {
                 } else {
                     List {
                         ForEach(viewModel.watchlist, id: \.symbol) { item in
-                            WatchListItemView(item: item)
+                            NavigationLink(value: item, label: {
+                                WatchListItemView(item: item)
+                            })
                         }
                         .onDelete(perform: deleteItems)
+                    }
+                    .navigationDestination(for: WatchListItem.self) { item in
+                        ChartView(viewModel: ChartViewModel(symbol: item.symbol))
                     }
                     .scrollContentBackground(.hidden)
                     .listStyle(.plain)
