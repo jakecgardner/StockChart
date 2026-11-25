@@ -10,6 +10,7 @@ import Foundation
 enum FinnhubRESTServiceError: Error {
     case missingRequiredConfiguration
     case searchError
+    case quoteError
 }
 
 struct FinnhubSearchRequest: APIClientRequest {
@@ -23,6 +24,20 @@ struct FinnhubSearchRequest: APIClientRequest {
         method = .get
         headers = ["X-Finnhub-Token": apiKey]
         queryItems = [URLQueryItem(name: "q", value: query)]
+    }
+}
+
+struct FinnhubQuoteRequest: APIClientRequest {
+    let path: String
+    let method: HTTPMethod
+    let headers: [String:String]?
+    let queryItems: [URLQueryItem]?
+    
+    init(symbol: String, apiKey: String) {
+        path = "/quote"
+        method = .get
+        headers = ["X-Finnhub-Token": apiKey]
+        queryItems = [URLQueryItem(name: "symbol", value: symbol)]
     }
 }
 
@@ -52,6 +67,22 @@ final class FinnhubRESTService {
         } catch {
             print(error.localizedDescription)
             return .failure(FinnhubRESTServiceError.searchError)
+        }
+    }
+    
+    func quoteSymbol(_ symbol: String) async -> Result<FinnhubQuoteResponse, FinnhubRESTServiceError> {
+        guard let baseURL = baseURL, let apiKey = apiKey else {
+            return .failure(FinnhubRESTServiceError.missingRequiredConfiguration)
+        }
+
+        do {
+            let client = APIClient(baseURL: URL(string: baseURL)!)
+            let request = FinnhubQuoteRequest(symbol: symbol, apiKey: apiKey)
+            let decoded: FinnhubQuoteResponse = try await client.request(request)
+            return .success(decoded)
+        } catch {
+            print(error.localizedDescription)
+            return .failure(FinnhubRESTServiceError.quoteError)
         }
     }
 }

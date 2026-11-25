@@ -24,9 +24,15 @@ struct WatchListItemView: View {
             Spacer()
             
             VStack(alignment: .trailing) {
-                Text(item.lastPrice, format: .currency(code: "US"))
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.primary)
+                if item.lastPrice == 0 {
+                    Text("-")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                } else {
+                    Text(item.lastPrice, format: .currency(code: "US"))
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                }
             }
         }
     }
@@ -50,6 +56,9 @@ struct WatchListView: View {
                         ForEach(viewModel.watchlist, id: \.symbol) { item in
                             NavigationLink(value: item, label: {
                                 WatchListItemView(item: item)
+                                    .task {
+                                        await viewModel.getCurrentPrice(item)
+                                    }
                             })
                         }
                         .onDelete(perform: deleteItems)
@@ -76,7 +85,7 @@ struct WatchListView: View {
                 }
             }
         }
-        .onAppear {
+        .task {
             viewModel.fetchWatchlist()
         }
     }
