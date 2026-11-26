@@ -47,14 +47,7 @@ final class ChartViewModel {
         self.symbol = symbol
         self.websocketService = FinnhubWebSocketService()
         self.candleDurationInSeconds = candleDurationInSeconds
-
-        var nowComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: Date())
-        let modValue = Int(candleDurationInSeconds) / 60
-        if modValue > 0 {
-            nowComponents.minute = nowComponents.minute! - (nowComponents.minute ?? 0) % modValue
-        }
-        self.chartStartDate = Calendar.current.date(from: nowComponents)!
-        
+        self.chartStartDate = Date().floorToMinuteCandle(for: candleDurationInSeconds)
         self.candles = initializeChart()
     }
 
@@ -126,7 +119,7 @@ final class ChartViewModel {
                 )
                 candles[epoch] = newCandle
             } else {
-                let nextCandleStart = candleStartDate(for: epoch + 1)
+                let nextCandleStart = chartStartDate.epochCandleStart(for: candleDurationInSeconds, epoch: epoch + 1)
                 // API provides UNIX timestamp in milliseconds; Date provides it in seconds
                 let nextCandleStartTimestamp = nextCandleStart.timeIntervalSince1970 * 1000
                 let newCandle = Candle(
@@ -150,22 +143,10 @@ final class ChartViewModel {
         }
     }
     
-    private func candleStartDate(for epoch: Int) -> Date {
-        var next = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: chartStartDate)
-        let diffInSeconds = Double(epoch) * candleDurationInSeconds
-        
-        if diffInSeconds > 60 {
-            let minuteDiff = Int(diffInSeconds) / 60
-            next.minute = next.minute! + minuteDiff
-        }
-        
-        return Calendar.current.date(from: next)!
-    }
-    
     private func initializeChart() -> [Candle] {
         var candles: [Candle] = []
         for i in 1...visibleCandles {
-            let nextCandleStart = candleStartDate(for: i)
+            let nextCandleStart = chartStartDate.epochCandleStart(for: candleDurationInSeconds, epoch: i)
             let nextCandleStartTimestamp = nextCandleStart.timeIntervalSince1970 * 1000
             let newCandle = Candle(
                 id: "\(nextCandleStartTimestamp)",
@@ -181,5 +162,29 @@ final class ChartViewModel {
             candles.append(newCandle)
         }
         return candles
+    }
+}
+
+extension Date {
+    func floorToMinuteCandle(for durationInSeconds: TimeInterval) -> Date {
+        var nowComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: self)
+        let modValue = Int(durationInSeconds) / 60
+        if modValue > 0 {
+            nowComponents.minute = nowComponents.minute! - (nowComponents.minute ?? 0) % modValue
+        }
+        
+        return Calendar.current.date(from: nowComponents)!
+    }
+    
+    func epochCandleStart(for durationInSeconds: TimeInterval, epoch: Int) -> Date {
+        var next = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: self)
+        let diffInSeconds = Double(epoch) * durationInSeconds
+        
+        if diffInSeconds >= 60 {
+            let minuteDiff = Int(diffInSeconds) / 60
+            next.minute = next.minute! + minuteDiff
+        }
+        
+        return Calendar.current.date(from: next)!
     }
 }

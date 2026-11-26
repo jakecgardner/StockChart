@@ -17,7 +17,13 @@ protocol Watchable {
     var companyName: String { get }
 }
 
-final class WatchListRepository {
+protocol WatchListRepositoryProtocol {
+    func fetch() -> Result<[WatchListItemModel], RepositoryError>
+    func addToWatchList(_ model: Watchable) -> Bool
+    func removeFromWatchList(_ model: Watchable) -> Bool
+}
+
+final class WatchListRepository: WatchListRepositoryProtocol {
     func fetch() -> Result<[WatchListItemModel], RepositoryError> {
         do {
             let context = ModelContext(SwiftDataManager.shared.container)

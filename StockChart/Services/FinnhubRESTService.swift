@@ -41,7 +41,12 @@ struct FinnhubQuoteRequest: APIClientRequest {
     }
 }
 
-final class FinnhubRESTService {
+protocol FinnhubRESTServiceProtocol {
+    func searchSymbol(_ text: String) async -> Result<[FinnhubSearchResult], FinnhubRESTServiceError>
+    func quoteSymbol(_ symbol: String) async -> Result<FinnhubQuoteResponse, FinnhubRESTServiceError>
+}
+
+final class FinnhubRESTService: FinnhubRESTServiceProtocol {
     private var baseURL: String?
     private var apiKey: String?
     

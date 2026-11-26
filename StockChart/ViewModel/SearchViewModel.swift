@@ -8,13 +8,20 @@
 import SwiftUI
 
 @Observable
-@MainActor
 final class SearchViewModel {
     @ObservationIgnored
-    private let repository = WatchListRepository()
-    
+    private let repository: WatchListRepositoryProtocol
+
     @ObservationIgnored
-    private let finnhubService = FinnhubRESTService()
+    private let finnhubService: FinnhubRESTServiceProtocol
+    
+    init(
+        repository: WatchListRepositoryProtocol = WatchListRepository(),
+        finnhubService: FinnhubRESTServiceProtocol = FinnhubRESTService()
+    ) {
+        self.repository = repository
+        self.finnhubService = finnhubService
+    }
 
     var searchResults = [SearchResultItem]()
 
