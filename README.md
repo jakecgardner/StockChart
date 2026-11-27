@@ -2,12 +2,14 @@
 
 A real-time client for financial market data.
 
+<img src="stockchart.gif" width="240" height="522">
+
 ## Why I built this
 
 One day, the charting software I use stopped receiving data during the market session.
 I realized I had no (free) alternative. So I built this partly for utility, partly for fun, partly as a code sample.
 
-*No code-generation was used in this project.*
+*No code generation was used in this project.*
 
 ## Features
 
